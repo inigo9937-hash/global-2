@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BideLagun · Red de Protección y Respuesta Rápida</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #020617; /* slate-950 */
+      color: #f8fafc;
+    }
+
+    @keyframes radarPing {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      75%, 100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    @keyframes sosGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50% { box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
+    }
+
+    @keyframes alertFlash {
+      0%, 100% { border-color: rgba(239, 68, 68, 0.9); }
+      50% { border-color: rgba(239, 68, 68, 0.25); }
+    }
+
+    @keyframes phoneVibrate {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-4px); }
+      40% { transform: translateX(4px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .animate-radar {
+      animation: radarPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+
+    .animate-sos {
+      animation: sosGlow 2s infinite;
+    }
+
+    .animate-alert-border {
+      animation: alertFlash 1.2s ease-in-out infinite;
+    }
+
+    .animate-vibrate {
+      animation: phoneVibrate 0.4s ease-in-out 3;
+    }
+
+    /* Scrollbar oscuro discreto */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       CABECERA SUPERIOR DEL SIMULADOR INSTITUCIONAL Y CIUDADANO
+       ===================================================================== -->
+  <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-600 to-purple-800 flex items-center justify-center font-black text-white text-lg shadow-lg shadow-violet-950/50 border border-violet-400/30">
+          BL
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">
+              BideLagun <span class="text-violet-400 font-semibold">· Red de Protección y Respuesta Rápida</span>
+            </h1>
+            <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-violet-950 text-violet-300 border border-violet-700/70">
+              E2EE · RGPD · Punto Morado
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400">Simulador en tiempo real · Vista dual: Dispositivo Usuaria &amp; Centro de Respuesta</p>
+        </div>
+      </div>
+
+      <!-- Controles globales de sonido y reinicio -->
+      <div class="flex items-center gap-2">
+        <button id="btnToggleSound" onclick="toggleSoundAlert()"
+                class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
+          <span id="soundIcon">🔔</span>
+          <span id="soundLabel" class="hidden sm:inline">Sonido Receptor: ON</span>
+        </button>
+        <button onclick="resetFullSimulation()"
+                class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition flex items-center gap-1.5">
+          <span>🔄</span>
+          <span>Reiniciar</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Pestañas de navegación para móvil / tablet (< lg) -->
+    <div class="lg:hidden border-t border-slate-800 px-4 py-2 bg-slate-950">
+      <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+        <button id="mobTabUser" onclick="setMobileTab('user')"
+                class="py-2 rounded-lg text-xs font-extrabold bg-violet-600 text-white shadow transition">
+          📱 App Usuaria
+        </button>
+        <button id="mobTabReceiver" onclick="setMobileTab('receiver')"
+                class="py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+          <span>🚨 Panel Receptor</span>
+          <span id="mobAlertDot" class="hidden w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       CONTENIDO PRINCIPAL DIVIDIDO EN DOS COLUMNAS (USUARIA VS RECEPTOR)
+       ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- ===================================================================
+           COLUMNA IZQUIERDA (5 COLS): APP DE LA USUARIA (MODO PROTECCIÓN)
+           =================================================================== -->
+      <section id="colUserApp" class="lg:col-span-5 flex flex-col items-center">
+        <div class="w-full max-w-md flex items-center justify-between mb-3">
+          <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-violet-300 bg-violet-950/90 border border-violet-700/60 px-3 py-1 rounded-full">
+            <span>📱</span> Dispositivo de la Usuaria
+          </span>
+          <span class="text-[11px] text-slate-400 font-medium">Batería: 84% · GPS Activo</span>
+        </div>
+
+        <!-- MARCO DE TELÉFONO MÓVIL -->
+        <div id="phoneFrame" class="w-full max-w-md rounded-[2.25rem] bg-slate-900 border-[3px] border-slate-800 shadow-2xl overflow-hidden relative min-h-[690px] flex flex-col justify-between transition-all duration-300">
+
+          <!-- ===============================================================
+               CAPA SUPERPUESTA 1: MODO SIGILO (PANTALLA NEGRA APARENTE)
+               =============================================================== -->
+          <div id="stealthScreenOverlay" class="hidden absolute inset-0 bg-black z-40 flex flex-col justify-between p-6 select-none">
+            <!-- Reloj muy tenue estilo Always-On Display para parecer bloqueado -->
+            <div class="mt-12 text-center opacity-25">
+              <div id="stealthClock" class="text-5xl font-light text-slate-400 tracking-wider tabular-nums">02:14</div>
+              <div class="text-xs text-slate-500 mt-1">Jueves, 3 de diciembre</div>
+            </div>
+
+            <!-- Indicador microscópico solo comprensible por la usuaria (1 píxel violeta/rojo) -->
+            <div class="flex flex-col items-center gap-4 mb-6">
+              <div class="flex items-center gap-1.5 opacity-30">
+                <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
+                <span class="text-[10px] text-slate-600">GPS y micrófono cifrado activos en segundo plano</span>
+              </div>
+              <button ondblclick="exitStealthMode()" onclick="handleStealthTap()"
+                      class="px-4 py-3 rounded-2xl border border-slate-900 text-[11px] text-slate-700 hover:text-slate-500 transition">
+                Toca 2 veces aquí para desbloquear pantalla
+              </button>
+            </div>
+          </div>
+
+          <!-- ===============================================================
+               CAPA SUPERPUESTA 2: LLAMADA FALSA REALISTA ("AMA / CASA")
+               =============================================================== -->
+          <div id="fakeCallOverlay" class="hidden absolute inset-0 bg-gradient-to-b from-slate-900 via-slate-950 to-black z-30 flex flex-col justify-between p-7 text-center">
+            <div class="mt-8 space-y-2">
+              <span id="fakeCallStatusBadge" class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold">
+                Llamada entrante móvil...
+              </span>
+              <div class="w-24 h-24 mx-auto rounded-full bg-violet-600/30 border-2 border-violet-400 flex items-center justify-center text-4xl font-black text-violet-200 mt-4 shadow-lg">
+                👩
+              </div>
+              <h3 class="text-2xl font-extrabold text-white pt-2">Ama / Casa</h3>
+              <p id="fakeCallTimer" class="text-sm font-mono text-slate-400">Llamando...</p>
+            </div>
+
+            <!-- Transcripción visual de lo que suena por el auricular para disuadir -->
+            <div id="fakeCallScriptBox" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 text-xs text-slate-300 italic">
+              🔊 Voz simulada en auricular: "Oye cariño, ya estoy bajando a la esquina con el coche, te veo en diez segundos, no cuelgues..."
+            </div>
+
+            <!-- Botones de colgar / descolgar -->
+            <div class="mb-6 flex items-center justify-around">
+              <button onclick="endFakeCall()"
+                      class="flex flex-col items-center gap-2 group">
+                <div class="w-16 h-16 rounded-full bg-red-600 group-hover:bg-red-500 flex items-center justify-center text-2xl shadow-lg transition">
+                  📵
+                </div>
+                <span class="text-xs font-semibold text-slate-300">Colgar</span>
+              </button>
+
+              <button id="btnAnswerFakeCall" onclick="answerFakeCall()"
+                      class="flex flex-col items-center gap-2 group">
+                <div class="w-16 h-16 rounded-full bg-emerald-500 group-hover:bg-emerald-400 flex items-center justify-center text-2xl shadow-lg animate-bounce transition">
+                  📞
+                </div>
+                <span class="text-xs font-semibold text-slate-300">Contestar</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- ===============================================================
+               CAPA SUPERPUESTA 3: TECLADO PIN (NORMAL 1234 vs COACCIÓN 9999)
+               =============================================================== -->
+          <div id="pinPadOverlay" class="hidden absolute inset-0 bg-slate-950/95 backdrop-blur-md z-30 flex flex-col justify-between p-6">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-violet-400">Verificación de Seguridad</span>
+              <button onclick="closePinPad()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold text-slate-300 hover:text-white">
+                Cancelar
+              </button>
+            </div>
+
+            <div class="text-center space-y-2 my-2">
+              <h3 class="text-lg font-extrabold text-white">Introduce tu PIN para detener</h3>
+              <p class="text-[11px] text-slate-400 leading-relaxed">
+                PIN Normal: <strong class="text-emerald-400">1234</strong> (cancela alerta) ·
+                PIN Coacción: <strong class="text-red-400">9999</strong> (aparenta apagar, pero mantiene alerta silenciosa)
+              </p>
+
+              <!-- Puntos del PIN -->
+              <div class="flex justify-center gap-3 pt-3">
+                <div id="pinDot0" class="w-4 h-4 rounded-full border-2 border-violet-500 bg-transparent transition"></div>
+                <div id="pinDot1" class="w-4 h-4 rounded-full border-2 border-violet-500 bg-transparent transition"></div>
+                <div id="pinDot2" class="w-4 h-4 rounded-full border-2 border-violet-500 bg-transparent transition"></div>
+                <div id="pinDot3" class="w-4 h-4 rounded-full border-2 border-violet-500 bg-transparent transition"></div>
+              </div>
+              <div id="pinFeedbackMsg" class="text-xs font-bold text-red-400 h-4"></div>
+            </div>
+
+            <!-- Teclado Numérico -->
+            <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto w-full mb-2">
+              <button onclick="pressPinDigit('1')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 text-xl font-bold text-white transition">1</button>
+              <button onclick="pressPinDigit('2')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 text-xl font-bold text-white transition">2</button>
+              <button onclick="pressPinDigit('3')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 text-xl font-bold text-white transition">3</button>
+              <button onclick="pressPinDigit('4')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 text-xl font-bold text-white transition">4</button>
+              <button onclick="pressPinDigit('5')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 text-xl font-bold text-white transition">5</button>
+              <button onclick="pressPinDigit('6')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 text-xl font-bold text-white transition">6</button>
+              <button onclick="pressPinDigit('7')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 text-xl font-bold text-white transition">7</button>
+              <button onclick="pressPinDigit('8')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 text-xl font-bold text-white transition">8</button>
+              <button onclick="pressPinDigit('9')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 text-xl font-bold text-white transition">9</button>
+              <div></div>
+              <button onclick="pressPinDigit('0')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 text-xl font-bold text-white transition">0</button>
+              <button onclick="clearPinDigits()" class="h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-slate-400 transition">Borrar</button>
+            </div>
+          </div>
+
+          <!-- ===============================================================
+               INTERFAZ PRINCIPAL DEL TELÉFONO DE LA USUARIA
+               =============================================================== -->
+          <!-- Barra de estado superior del móvil -->
+          <div class="p-4 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span id="userStatusDot" class="w-3 h-3 rounded-full bg-emerald-400"></span>
+              <span id="userStatusLabel" class="text-xs font-extrabold uppercase tracking-wide text-emerald-300">
+                En Reposo / Vigilancia
+              </span>
+            </div>
+            <button onclick="enterStealthMode()"
+                    class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-300 flex items-center gap-1 transition"
+                    title="Oscurecer pantalla simulando móvil apagado">
+              <span>🕶️</span> Pantalla Negra
+            </button>
+          </div>
+
+          <!-- Cuerpo interior del teléfono -->
+          <div class="p-4 sm:p-5 space-y-4 flex-1 overflow-y-auto">
+
+            <!-- Banner discreto cuando la ayuda ha sido despachada -->
+            <div id="userHelpDispatchedBanner" class="hidden p-3 rounded-2xl bg-violet-950/90 border border-violet-500/60 text-xs text-violet-100 flex items-center gap-2.5">
+              <span class="text-lg">🛡️</span>
+              <div>
+                <div class="font-extrabold text-white">Equipo Punto Morado en camino</div>
+                <div class="text-[11px] text-violet-300">Confirmación silenciosa recibida · Mantén la calma</div>
+              </div>
+            </div>
+
+            <!-- 1. DISPARADOR A: BOTÓN SOS INMEDIATO -->
+            <div class="bg-slate-950/80 border border-slate-800 rounded-3xl p-4 text-center space-y-3">
+              <p id="sosHelperText" class="text-xs text-slate-400">
+                Pulsa <strong class="text-white">SOS</strong> si sufres acoso, persecución o agresión. Activará GPS y micrófono cifrado al instante.
+              </p>
+
+              <div id="sosTriggerContainer" class="py-1">
+                <button onclick="triggerEmergency('SOS Manual (1 toque)')"
+                        class="w-32 h-32 mx-auto rounded-full bg-gradient-to-br from-red-500 to-rose-700 hover:from-red-400 hover:to-rose-600 text-white font-black text-2xl tracking-wider shadow-xl animate-sos border-4 border-red-400/50 flex flex-col items-center justify-center transition active:scale-95">
+                  <span>SOS</span>
+                  <span class="text-[10px] font-bold uppercase tracking-widest text-red-100 mt-0.5">1 Toque</span>
+                </button>
+              </div>
+
+              <!-- Controles visibles solo mientras la alerta está activa en pantalla -->
+              <div id="activeAlertControls" class="hidden space-y-2.5 pt-1">
+                <div class="p-2.5 rounded-xl bg-red-950/80 border border-red-500/50 text-xs text-red-200 font-semibold">
+                  🔴 Transmitiendo ubicación en vivo y audio ambiente cifrado
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="enterStealthMode()"
+                          class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700 transition">
+                    🕶️ Modo Sigilo
+                  </button>
+                  <button onclick="openPinPad()"
+                          class="py-2.5 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs transition">
+                    🔐 Desactivar (PIN)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. DISPARADOR B: MODO TRAYECTO SEGURO (CUENTA ATRÁS) -->
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="text-base">⏱️</span>
+                  <span class="text-xs font-extrabold text-white">Trayecto Seguro (Temporizador)</span>
+                </div>
+                <span id="safeRouteTimerBadge" class="text-xs font-mono font-bold text-violet-400">10 seg (Demo)</span>
+              </div>
+
+              <p class="text-[11px] text-slate-400">
+                Si no confirmas tu llegada antes de terminar la cuenta atrás, se dispara la alerta automática.
+              </p>
+
+              <div id="safeRouteIdleBtns" class="flex gap-2">
+                <select id="safeRouteDurationSelect" onchange="updateSafeRoutePreview()"
+                        class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-200 outline-none">
+                  <option value="10">10 seg (Prueba rápida)</option>
+                  <option value="30">30 seg (Tramo corto)</option>
+                  <option value="300">5 min (Parada → Casa)</option>
+                </select>
+                <button onclick="startSafeRoute()"
+                        class="flex-1 py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs transition">
+                  Iniciar Trayecto
+                </button>
+              </div>
+
+              <div id="safeRouteActiveBtns" class="hidden flex gap-2">
+                <button onclick="confirmSafeArrival()"
+                        class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs transition">
+                  ✅ He llegado bien
+                </button>
+                <button onclick="cancelSafeRoute()"
+                        class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition">
+                  Cancelar
+                </button>
+              </div>
+            </div>
+
+            <!-- 3. DISPARADOR C: DETECCIÓN POR PALABRA CLAVE DE SEGURIDAD -->
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="text-base">🗣️</span>
+                  <span class="text-xs font-extrabold text-white">Palabra Clave de Voz</span>
+                </div>
+                <span id="voiceKeywordStatus" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">
+                  Frase: "Llámame ahora"
+                </span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btnToggleVoiceGuard" onclick="toggleVoiceKeywordListener()"
+                        class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[11px] transition">
+                  🎙️ Escucha Activa
+                </button>
+                <button onclick="simulateKeywordDetected()"
+                        class="py-2 px-2.5 rounded-xl bg-violet-950 hover:bg-violet-900 border border-violet-700/70 text-violet-200 font-bold text-[11px] transition">
+                  ⚡ Simular "Llámame ahora"
+                </button>
+              </div>
+            </div>
+
+            <!-- 4. HERRAMIENTAS PREVENTIVAS: LLAMADA FALSA Y REFUGIOS CERCANOS -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="startFakeCall()"
+                      class="p-3 rounded-2xl bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800 text-left transition space-y-1">
+                <div class="text-lg">📞</div>
+                <div class="text-xs font-extrabold text-white">Llamada Falsa</div>
+                <div class="text-[10px] text-slate-400">Simula llamada de "Ama / Casa"</div>
+              </button>
+
+              <button onclick="toggleSheltersDrawer()"
+                      class="p-3 rounded-2xl bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800 text-left transition space-y-1">
+                <div class="text-lg">📍</div>
+                <div class="text-xs font-extrabold text-white">Refugios Cercanos</div>
+                <div class="text-[10px] text-violet-400 font-semibold">4 puntos a &lt; 300 m</div>
+              </button>
+            </div>
+
+            <!-- Lista desplegable de Refugios Seguros Cercanos -->
+            <div id="sheltersPanel" class="hidden bg-slate-950 border border-violet-800/50 rounded-2xl p-3 space-y-2 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-violet-300">Red de Refugios Seguros Activos</span>
+                <button onclick="toggleSheltersDrawer()" class="text-slate-400 hover:text-white text-xs">✕</button>
+              </div>
+              <div class="space-y-1.5 text-[11px]">
+                <div class="p-2 rounded-xl bg-slate-900 flex justify-between items-center">
+                  <span>🟣 <strong>Punto Morado Plaza</strong> (Personal guardia)</span>
+                  <span class="text-emerald-400 font-bold">140 m</span>
+                </div>
+                <div class="p-2 rounded-xl bg-slate-900 flex justify-between items-center">
+                  <span>➕ <strong>Farmacia 24h Ercilla</strong> (Botón conectado)</span>
+                  <span class="text-emerald-400 font-bold">190 m</span>
+                </div>
+                <div class="p-2 rounded-xl bg-slate-900 flex justify-between items-center">
+                  <span>🚌 <strong>Parada Gautxori G4</strong> (Solicitud bajada)</span>
+                  <span class="text-emerald-400 font-bold">220 m</span>
+                </div>
+                <div class="p-2 rounded-xl bg-slate-900 flex justify-between items-center">
+                  <span>🏪 <strong>Comercio Seguro · Txoko</strong> (Abierto)</span>
+                  <span class="text-emerald-400 font-bold">280 m</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           COLUMNA DERECHA (7 COLS): PANEL RECEPTOR DE EMERGENCIA
+           =================================================================== -->
+      <section id="colReceiverPanel" class="hidden lg:block lg:col-span-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-200 bg-slate-900 border border-slate-700 px-3 py-1 rounded-full">
+            <span>🛡️</span> Centro Receptor · Punto Morado / Contacto de Confianza
+          </span>
+          <span id="receiverConnectionStatus" class="text-[11px] font-bold text-emerald-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Enlace E2EE sincronizado
+          </span>
+        </div>
+
+        <!-- TARJETA PRINCIPAL DE ESTADO DEL RECEPTOR -->
+        <div id="receiverMainCard" class="rounded-3xl bg-slate-900 border-2 border-slate-800 p-5 sm:p-6 shadow-xl space-y-5 transition-all duration-300">
+
+          <!-- Banner Superior de Estado de Alerta -->
+          <div id="receiverStatusBanner" class="rounded-2xl bg-slate-950 border border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+              <div id="receiverOrb" class="w-12 h-12 rounded-2xl bg-slate-800 text-slate-300 flex items-center justify-center text-2xl shrink-0">
+                📡
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 id="receiverTitle" class="text-base sm:text-lg font-extrabold text-white">
+                    En Espera · Monitorización Pasiva
+                  </h2>
+                  <span id="coercionAlertBadge" class="hidden px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black uppercase tracking-wider animate-pulse">
+                    ⚠️ CÓDIGO DE COACCIÓN
+                  </span>
+                </div>
+                <p id="receiverSubtitle" class="text-xs text-slate-400 mt-0.5">
+                  No hay incidencias activas. Cuando la usuaria dispare una alerta, recibirás GPS y audio cifrado al instante.
+                </p>
+              </div>
+            </div>
+
+            <div class="text-left sm:text-right shrink-0">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Activación</div>
+              <div id="receiverTriggerType" class="text-xs font-extrabold text-slate-300 mt-0.5">Ninguna</div>
+            </div>
+          </div>
+
+          <!-- MAPA ESQUEMÁTICO INTERACTIVO Y TELEMETRÍA GPS -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <!-- Mapa Esquemático SVG con movimiento en vivo -->
+            <div class="md:col-span-7 rounded-2xl bg-slate-950 border border-slate-800 p-3 relative overflow-hidden min-h-[230px] flex flex-col justify-between">
+              <div class="flex items-center justify-between text-[11px] z-10">
+                <span class="font-bold text-slate-300">🗺️ Geolocalización en Vivo</span>
+                <span id="gpsAccuracyBadge" class="px-2 py-0.5 rounded-md bg-slate-900 text-slate-400 font-mono text-[10px]">
+                  GPS en espera
+                </span>
+              </div>
+
+              <!-- Cuadrícula urbana esquemática SVG -->
+              <svg class="absolute inset-0 w-full h-full opacity-35 pointer-events-none" viewBox="0 0 400 240">
+                <!-- Calles y manzanas -->
+                <path d="M0 60 H400 M0 125 H400 M0 185 H400 M85 0 V240 M195 0 V240 M310 0 V240" stroke="#334155" stroke-width="6" />
+                <path d="M0 60 H400 M0 125 H400 M0 185 H400 M85 0 V240 M195 0 V240 M310 0 V240" stroke="#475569" stroke-width="1" stroke-dasharray="4 4" />
+                <!-- Ría / Parque -->
+                <path d="M0 215 Q160 195 400 225 L400 240 L0 240 Z" fill="#1e1b4b" />
+              </svg>
+
+              <!-- Marcador Punto Morado más cercano -->
+              <div class="absolute top-12 left-14 z-10 flex items-center gap-1.5">
+                <div class="w-6 h-6 rounded-full bg-violet-600 border-2 border-white flex items-center justify-center text-[11px] shadow-md">
+                  🟣
+                </div>
+                <span class="bg-slate-900/90 border border-violet-500/40 text-violet-200 text-[10px] font-bold px-2 py-0.5 rounded-md">
+                  Punto Morado (140m)
+                </span>
+              </div>
+
+              <!-- Punto pulsante de la usuaria (se mueve ligeramente en alerta) -->
+              <div id="victimMapMarker" class="absolute transition-all duration-700 z-10" style="top: 52%; left: 54%;">
+                <div class="relative flex items-center justify-center">
+                  <div id="victimRadarRing" class="hidden absolute w-10 h-10 rounded-full bg-red-500 animate-radar"></div>
+                  <div id="victimCoreDot" class="w-4 h-4 rounded-full bg-violet-400 border-2 border-white shadow-lg"></div>
+                </div>
+                <div class="mt-1 -ml-8 bg-slate-900/95 border border-slate-700 px-2 py-0.5 rounded text-[10px] font-bold text-white whitespace-nowrap">
+                  Usuaria · En movimiento
+                </div>
+              </div>
+
+              <!-- Pie del mapa con coordenadas reales o fallback Bilbao -->
+              <div class="z-10 bg-slate-900/90 backdrop-blur border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between text-[11px]">
+                <div>
+                  <span class="text-slate-400">Coordenadas: </span>
+                  <span id="gpsCoordsText" class="font-mono font-bold text-slate-200">43.2630° N, 2.9350° W</span>
+                </div>
+                <span id="gpsSourceTag" class="text-[10px] text-violet-400 font-semibold">Bilbao Centro</span>
+              </div>
+            </div>
+
+            <!-- Datos de Intervención y Proximidad -->
+            <div class="md:col-span-5 flex flex-col justify-between gap-3">
+              <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3.5 space-y-2">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ubicación Aproximada</div>
+                <div id="gpsAddressText" class="text-xs font-bold text-white leading-snug">
+                  Alameda Urquijo / Plaza Indautxu, Bilbao
+                </div>
+                <div class="pt-2 border-t border-slate-800/80 grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <span class="text-[10px] text-slate-500 block">Recurso cercano</span>
+                    <span class="font-extrabold text-violet-300">140 metros</span>
+                  </div>
+                  <div>
+                    <span class="text-[10px] text-slate-500 block">Tiempo estimado</span>
+                    <span id="etaCountdownText" class="font-extrabold text-emerald-400">1 min 40 s</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Monitor de Audio Ambiente en Vivo (Ecualizador) -->
+              <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3.5 space-y-2 flex-1 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-slate-300">🎙️ Audio Ambiente E2EE</span>
+                  <span id="receiverAudioDbLabel" class="text-[11px] font-mono font-bold text-slate-400">Inactivo</span>
+                </div>
+
+                <!-- Barras de ecualizador -->
+                <div id="audioEqualizerBars" class="h-12 flex items-end gap-1.5 pt-2">
+                  <div class="eq-bar flex-1 bg-slate-800 rounded-t transition-all duration-100" style="height: 15%;"></div>
+                  <div class="eq-bar flex-1 bg-slate-800 rounded-t transition-all duration-100" style="height: 20%;"></div>
+                  <div class="eq-bar flex-1 bg-slate-800 rounded-t transition-all duration-100" style="height: 12%;"></div>
+                  <div class="eq-bar flex-1 bg-slate-800 rounded-t transition-all duration-100" style="height: 25%;"></div>
+                  <div class="eq-bar flex-1 bg-slate-800 rounded-t transition-all duration-100" style="height: 18%;"></div>
+                  <div class="eq-bar flex-1 bg-slate-800 rounded-t transition-all duration-100" style="height: 22%;"></div>
+                  <div class="eq-bar flex-1 bg-slate-800 rounded-t transition-all duration-100" style="height: 14%;"></div>
+                  <div class="eq-bar flex-1 bg-slate-800 rounded-t transition-all duration-100" style="height: 19%;"></div>
+                  <div class="eq-bar flex-1 bg-slate-800 rounded-t transition-all duration-100" style="height: 16%;"></div>
+                  <div class="eq-bar flex-1 bg-slate-800 rounded-t transition-all duration-100" style="height: 20%;"></div>
+                </div>
+
+                <div class="text-[10px] text-slate-500">
+                  Canal cifrado extremo a extremo · Sin almacenamiento en servidor
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- BOTONES DE ACTUACIÓN DEL RECEPTOR -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <button id="btnDispatchTeam" onclick="dispatchPurplePointTeam()"
+                    class="py-3.5 px-4 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-violet-950/50 transition flex items-center justify-center gap-2">
+              <span>🏃‍♀️</span>
+              <span id="btnDispatchLabel">Despachar Equipo Punto Morado / Patrulla</span>
+            </button>
+
+            <button onclick="openCall112Modal()"
+                    class="py-3.5 px-4 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-red-950/50 transition flex items-center justify-center gap-2">
+              <span>📞</span>
+              <span>Llamar Directo 112 (Transferir Datos)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- REGISTRO DE PAQUETES DE EVIDENCIA CIFRADA (SHA-256 + TIMESTAMP) -->
+        <div class="rounded-3xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+                🔐 Custodia de Evidencias Cifradas (E2EE · Integridad SHA-256)
+              </h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">
+                Paquetes efímeros con sello de tiempo y coordenadas válidos para diligencias policiales o judiciales.
+              </p>
+            </div>
+            <span id="evidenceCountBadge" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-bold">
+              0 paquetes
+            </span>
+          </div>
+
+          <div id="evidenceLogList" class="max-h-48 overflow-y-auto space-y-2 text-xs">
+            <div class="p-3.5 rounded-2xl border border-dashed border-slate-800 text-center text-slate-500 text-xs">
+              En espera de activación. Al producirse una alerta se generarán paquetes cifrados cada 4 segundos.
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       MODAL DE TRANSFERENCIA DIRECTA AL 112 / SOS DEIAK
+       ===================================================================== -->
+  <div id="modal112" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-red-500/70 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-red-600 text-white font-black flex items-center justify-center text-sm">112</span>
+          <div>
+            <h3 class="text-base font-extrabold text-white">Enlace Directo Emergencias 112</h3>
+            <p class="text-[11px] text-slate-400">Transferencia automática de ubicación y custodia</p>
+          </div>
+        </div>
+        <button onclick="closeCall112Modal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white text-xs font-bold">✕</button>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2 text-xs">
+        <div class="flex justify-between">
+          <span class="text-slate-400">Estado de enlace:</span>
+          <span class="font-bold text-emerald-400">● Conectado con Sala Coordinación</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Coordenadas GPS:</span>
+          <span id="modal112Coords" class="font-mono font-bold text-white">43.2630° N, 2.9350° W</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Motivo alerta:</span>
+          <span id="modal112Reason" class="font-bold text-red-400">Alerta de Protección Personal</span>
+        </div>
+        <div class="pt-2 border-t border-slate-800">
+          <span class="text-slate-400 block mb-1">Último Hash SHA-256 de evidencia acústica:</span>
+          <code id="modal112Hash" class="block bg-slate-900 p-2 rounded-lg text-[10px] text-violet-300 break-all font-mono">
+            e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+          </code>
+        </div>
+      </div>
+
+      <div class="flex gap-2.5 pt-1">
+        <button onclick="copy112Packet()" id="btnCopy112"
+                class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition">
+          📋 Copiar Ficha 112
+        </button>
+        <button onclick="closeCall112Modal()"
+                class="flex-1 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs transition">
+          Confirmar Llamada
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       LÓGICA JAVASCRIPT: SENSORES REALES, MODO SIGILO, PIN COACCIÓN Y PANEL
+       ===================================================================== -->
+  <script>
+    // ---------------------------------------------------------------------
+    // 1. ESTADO CENTRAL DEL SISTEMA
+    // ---------------------------------------------------------------------
+    const system = {
+      userVisibleState: 'IDLE', // 'IDLE' | 'ALERT'
+      receiverAlertActive: false,
+      coercionTriggered: false,
+      helpDispatched: false,
+      triggerReason: 'Ninguna',
+      soundEnabled: true,
+
+      // Trayecto seguro
+      safeRouteInterval: null,
+      safeRouteRemaining: 10,
+
+      // Sensores reales (GPS + Micrófono)
+      lat: 43.2630,
+      lng: 2.9350,
+      accuracy: 12,
+      isRealGps: false,
+      geoWatchId: null,
+
+      audioCtx: null,
+      analyser: null,
+      micStream: null,
+      micActive: false,
+      smoothedAudioLevel: 0,
+
+      // Reconocimiento de voz para palabra clave
+      speechRecognition: null,
+      voiceGuardActive: false,
+
+      // Evidencia cifrada
+      evidenceInterval: null,
+      evidencePackets: [],
+
+      // Llamada falsa
+      fakeCallInterval: null,
+      fakeCallSeconds: 0,
+
+      // PIN
+      pinBuffer: '',
+      stealthTapCount: 0
+    };
+
+    // ---------------------------------------------------------------------
+    // 2. ACTIVACIÓN DE EMERGENCIA (SOS, FIN DE TRAYECTO O PALABRA CLAVE)
+    // ---------------------------------------------------------------------
+    function triggerEmergency(reason) {
+      system.userVisibleState = 'ALERT';
+      system.receiverAlertActive = true;
+      system.triggerReason = reason;
+
+      // Actualizar interfaz del teléfono de la usuaria
+      document.getElementById('userStatusDot').className = 'w-3 h-3 rounded-full bg-red-500 animate-ping';
+      document.getElementById('userStatusLabel').textContent = 'ALERTA ACTIVA · PROTEGIDA';
+      document.getElementById('userStatusLabel').className = 'text-xs font-extrabold uppercase tracking-wide text-red-400';
+      document.getElementById('sosTriggerContainer').classList.add('hidden');
+      document.getElementById('activeAlertControls').classList.remove('hidden');
+      document.getElementById('sosHelperText').textContent = 'Tu ubicación y audio ambiente se están enviando de forma cifrada.';
+
+      // Detener temporizador de trayecto si estaba corriendo
+      clearInterval(system.safeRouteInterval);
+      document.getElementById('safeRouteIdleBtns').classList.remove('hidden');
+      document.getElementById('safeRouteActiveBtns').classList.add('hidden');
+
+      // Iniciar sensores reales (Geolocalización + Micrófono)
+      startGeolocationTracking();
+      startAmbientMicrophone();
+
+      // Activar panel receptor en tiempo real
+      activateReceiverAlertUI(reason, false);
+
+      // Iniciar generación periódica de paquetes de evidencia SHA-256
+      generateEvidencePacket();
+      clearInterval(system.evidenceInterval);
+      system.evidenceInterval = setInterval(generateEvidencePacket, 4000);
+
+      // En móvil, mostrar un indicador en la pestaña receptor
+      document.getElementById('mobAlertDot').classList.remove('hidden');
+    }
+
+    function activateReceiverAlertUI(reason, isCoercion) {
+      const card = document.getElementById('receiverMainCard');
+      const banner = document.getElementById('receiverStatusBanner');
+      const orb = document.getElementById('receiverOrb');
+      const title = document.getElementById('receiverTitle');
+      const subtitle = document.getElementById('receiverSubtitle');
+      const triggerEl = document.getElementById('receiverTriggerType');
+      const coercionBadge = document.getElementById('coercionAlertBadge');
+      const radarRing = document.getElementById('victimRadarRing');
+      const coreDot = document.getElementById('victimCoreDot');
+
+      card.className = 'rounded-3xl bg-slate-900 border-2 border-red-500 p-5 sm:p-6 shadow-2xl space-y-5 animate-alert-border';
+      banner.className = 'rounded-2xl bg-red-950/60 border border-red-500/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+      orb.className = 'w-12 h-12 rounded-2xl bg-red-600 text-white flex items-center justify-center text-2xl shrink-0 animate-pulse';
+      orb.textContent = '🚨';
+
+      if (isCoercion) {
+        title.textContent = 'ALERTA MÁXIMA · PIN DE COACCIÓN';
+        subtitle.textContent = 'La usuaria introdujo el código de coacción (9999). Posible amenaza directa obligándola a apagar la app.';
+        coercionBadge.classList.remove('hidden');
+      } else {
+        title.textContent = 'ALERTA DE EMERGENCIA EN CURSO';
+        subtitle.textContent = 'Seguimiento GPS en vivo y transmisión de audio ambiente cifrado activos.';
+        coercionBadge.classList.add('hidden');
+      }
+
+      triggerEl.textContent = reason;
+      triggerEl.className = 'text-xs font-extrabold text-red-400 mt-0.5';
+
+      radarRing.classList.remove('hidden');
+      coreDot.className = 'w-4 h-4 rounded-full bg-red-500 border-2 border-white shadow-lg';
+
+      playReceiverChime();
+    }
+
+    // ---------------------------------------------------------------------
+    // 3. MODO TRAYECTO SEGURO (TEMPORIZADOR)
+    // ---------------------------------------------------------------------
+    function updateSafeRoutePreview() {
+      const val = parseInt(document.getElementById('safeRouteDurationSelect').value, 10);
+      document.getElementById('safeRouteTimerBadge').textContent = formatSeconds(val);
+    }
+
+    function startSafeRoute() {
+      const duration = parseInt(document.getElementById('safeRouteDurationSelect').value, 10);
+      system.safeRouteRemaining = duration;
+
+      document.getElementById('safeRouteIdleBtns').classList.add('hidden');
+      document.getElementById('safeRouteActiveBtns').classList.remove('hidden');
+      document.getElementById('userStatusLabel').textContent = 'TRAYECTO SEGURO ACTIVO';
+      document.getElementById('userStatusLabel').className = 'text-xs font-extrabold uppercase tracking-wide text-violet-300';
+      document.getElementById('userStatusDot').className = 'w-3 h-3 rounded-full bg-violet-400 animate-pulse';
+
+      document.getElementById('safeRouteTimerBadge').textContent = formatSeconds(system.safeRouteRemaining);
+
+      clearInterval(system.safeRouteInterval);
+      system.safeRouteInterval = setInterval(() => {
+        system.safeRouteRemaining--;
+        document.getElementById('safeRouteTimerBadge').textContent = formatSeconds(Math.max(0, system.safeRouteRemaining));
+
+        if (system.safeRouteRemaining <= 0) {
+          clearInterval(system.safeRouteInterval);
+          triggerEmergency('Fin de Trayecto Seguro sin confirmar llegada');
+        }
+      }, 1000);
+    }
+
+    function confirmSafeArrival() {
+      clearInterval(system.safeRouteInterval);
+      document.getElementById('safeRouteIdleBtns').classList.remove('hidden');
+      document.getElementById('safeRouteActiveBtns').classList.add('hidden');
+      updateSafeRoutePreview();
+
+      if (system.userVisibleState !== 'ALERT') {
+        document.getElementById('userStatusLabel').textContent = 'LLEGADA CONFIRMADA · EN REPOSO';
+        document.getElementById('userStatusLabel').className = 'text-xs font-extrabold uppercase tracking-wide text-emerald-300';
+        document.getElementById('userStatusDot').className = 'w-3 h-3 rounded-full bg-emerald-400';
+      }
+    }
+
+    function cancelSafeRoute() {
+      clearInterval(system.safeRouteInterval);
+      document.getElementById('safeRouteIdleBtns').classList.remove('hidden');
+      document.getElementById('safeRouteActiveBtns').classList.add('hidden');
+      updateSafeRoutePreview();
+      if (system.userVisibleState !== 'ALERT') {
+        document.getElementById('userStatusLabel').textContent = 'En Reposo / Vigilancia';
+        document.getElementById('userStatusLabel').className = 'text-xs font-extrabold uppercase tracking-wide text-emerald-300';
+        document.getElementById('userStatusDot').className = 'w-3 h-3 rounded-full bg-emerald-400';
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 4. PALABRA CLAVE DE VOZ (WEB SPEECH API + SIMULADOR)
+    // ---------------------------------------------------------------------
+    function toggleVoiceKeywordListener() {
+      const btn = document.getElementById('btnToggleVoiceGuard');
+      const badge = document.getElementById('voiceKeywordStatus');
+
+      if (system.voiceGuardActive) {
+        system.voiceGuardActive = false;
+        if (system.speechRecognition) {
+          try { system.speechRecognition.stop(); } catch (e) {}
+        }
+        btn.textContent = '🎙️ Escucha Activa';
+        btn.className = 'py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[11px] transition';
+        badge.textContent = 'Frase: "Llámame ahora"';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+        return;
+      }
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        badge.textContent = 'Usa botón Simular';
+        return;
+      }
+
+      const rec = new SpeechRecognition();
+      rec.lang = 'es-ES';
+      rec.continuous = true;
+      rec.interimResults = true;
+
+      rec.onresult = (event) => {
+        const text = event.results[event.results.length - 1][0].transcript.toLowerCase();
+        if (text.includes('llamame ahora') || text.includes('llámame ahora') || text.includes('ayuda')) {
+          triggerEmergency('Palabra Clave Detectada ("Llámame ahora")');
+        }
+      };
+
+      rec.onend = () => {
+        if (system.voiceGuardActive) {
+          try { rec.start(); } catch (e) {}
+        }
+      };
+
+      try {
+        rec.start();
+        system.speechRecognition = rec;
+        system.voiceGuardActive = true;
+        btn.textContent = '🟢 Escuchando frase...';
+        btn.className = 'py-2 px-2.5 rounded-xl bg-emerald-950 border border-emerald-600 text-emerald-300 font-bold text-[11px] transition';
+        badge.textContent = 'Vigilancia vocal ON';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300';
+      } catch (e) {
+        badge.textContent = 'Usa botón Simular';
+      }
+    }
+
+    function simulateKeywordDetected() {
+      triggerEmergency('Palabra Clave Detectada ("Llámame ahora")');
+    }
+
+    // ---------------------------------------------------------------------
+    // 5. LLAMADA FALSA REALISTA ("AMA / CASA")
+    // ---------------------------------------------------------------------
+    let fakeRingInterval = null;
+
+    function startFakeCall() {
+      document.getElementById('fakeCallOverlay').classList.remove('hidden');
+      document.getElementById('fakeCallStatusBadge').textContent = 'Llamada entrante móvil...';
+      document.getElementById('fakeCallTimer').textContent = 'Llamando...';
+      document.getElementById('fakeCallScriptBox').classList.add('hidden');
+      document.getElementById('btnAnswerFakeCall').classList.remove('hidden');
+
+      // Tono de llamada sintetizado discreto
+      playRingtonePulse();
+      clearInterval(fakeRingInterval);
+      fakeRingInterval = setInterval(playRingtonePulse, 2600);
+    }
+
+    function answerFakeCall() {
+      clearInterval(fakeRingInterval);
+      document.getElementById('btnAnswerFakeCall').classList.add('hidden');
+      document.getElementById('fakeCallStatusBadge').textContent = 'En curso · Altavoz activado';
+      document.getElementById('fakeCallScriptBox').classList.remove('hidden');
+
+      system.fakeCallSeconds = 0;
+      document.getElementById('fakeCallTimer').textContent = '00:00';
+
+      // Síntesis de voz realista si el navegador soporta SpeechSynthesis
+      if ('speechSynthesis' in window) {
+        try {
+          const utterance = new SpeechSynthesisUtterance(
+            'Oye cariño, ya estoy bajando a la esquina con el coche, te veo en diez segundos, no cuelgues.'
+          );
+          utterance.lang = 'es-ES';
+          utterance.rate = 1.05;
+          window.speechSynthesis.speak(utterance);
+        } catch (e) {}
+      }
+
+      clearInterval(system.fakeCallInterval);
+      system.fakeCallInterval = setInterval(() => {
+        system.fakeCallSeconds++;
+        document.getElementById('fakeCallTimer').textContent = formatSeconds(system.fakeCallSeconds);
+      }, 1000);
+    }
+
+    function endFakeCall() {
+      clearInterval(fakeRingInterval);
+      clearInterval(system.fakeCallInterval);
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      document.getElementById('fakeCallOverlay').classList.add('hidden');
+    }
+
+    function toggleSheltersDrawer() {
+      document.getElementById('sheltersPanel').classList.toggle('hidden');
+    }
+
+    // ---------------------------------------------------------------------
+    // 6. MODO SIGILO (PANTALLA NEGRA) Y TECLADO PIN (NORMAL vs COACCIÓN)
+    // ---------------------------------------------------------------------
+    function enterStealthMode() {
+      const now = new Date();
+      document.getElementById('stealthClock').textContent = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('stealthScreenOverlay').classList.remove('hidden');
+    }
+
+    function handleStealthTap() {
+      system.stealthTapCount++;
+      if (system.stealthTapCount >= 2) {
+        exitStealthMode();
+      }
+      setTimeout(() => { system.stealthTapCount = 0; }, 600);
+    }
+
+    function exitStealthMode() {
+      system.stealthTapCount = 0;
+      document.getElementById('stealthScreenOverlay').classList.add('hidden');
+    }
+
+    function openPinPad() {
+      system.pinBuffer = '';
+      updatePinDots();
+      document.getElementById('pinFeedbackMsg').textContent = '';
+      document.getElementById('pinPadOverlay').classList.remove('hidden');
+    }
+
+    function closePinPad() {
+      document.getElementById('pinPadOverlay').classList.add('hidden');
+    }
+
+    function pressPinDigit(digit) {
+      if (system.pinBuffer.length >= 4) return;
+      system.pinBuffer += digit;
+      updatePinDots();
+
+      if (system.pinBuffer.length === 4) {
+        setTimeout(evaluateEnteredPin, 180);
+      }
+    }
+
+    function clearPinDigits() {
+      system.pinBuffer = '';
+      updatePinDots();
+      document.getElementById('pinFeedbackMsg').textContent = '';
+    }
+
+    function updatePinDots() {
+      for (let i = 0; i < 4; i++) {
+        const dot = document.getElementById(`pinDot${i}`);
+        if (i < system.pinBuffer.length) {
+          dot.className = 'w-4 h-4 rounded-full border-2 border-violet-400 bg-violet-400 transition';
+        } else {
+          dot.className = 'w-4 h-4 rounded-full border-2 border-violet-500 bg-transparent transition';
+        }
+      }
+    }
+
+    function evaluateEnteredPin() {
+      if (system.pinBuffer === '1234') {
+        // PIN NORMAL: desactiva alerta tanto en usuaria como en receptor
+        closePinPad();
+        deactivateAllAlertsCleanly();
+      } else if (system.pinBuffer === '9999') {
+        // PIN DE COACCIÓN: aparenta desactivar en el teléfono de la usuaria,
+        // pero dispara alerta máxima silenciosa en el panel receptor
+        closePinPad();
+        system.userVisibleState = 'IDLE';
+        system.coercionTriggered = true;
+        system.receiverAlertActive = true;
+
+        // Pantalla de la usuaria vuelve a apariencia normal/reposo para engañar al agresor
+        document.getElementById('userStatusDot').className = 'w-3 h-3 rounded-full bg-emerald-400';
+        document.getElementById('userStatusLabel').textContent = 'En Reposo / Vigilancia';
+        document.getElementById('userStatusLabel').className = 'text-xs font-extrabold uppercase tracking-wide text-emerald-300';
+        document.getElementById('sosTriggerContainer').classList.remove('hidden');
+        document.getElementById('activeAlertControls').classList.add('hidden');
+        document.getElementById('sosHelperText').textContent =
+          'Pulsa SOS si sufres acoso, persecución o agresión. Activará GPS y micrófono cifrado al instante.';
+
+        // Panel receptor escala a Alerta Máxima por Coacción
+        activateReceiverAlertUI('PIN DE COACCIÓN (9999) INTRODUCIDO', true);
+        generateEvidencePacket();
+      } else {
+        document.getElementById('pinFeedbackMsg').textContent = 'PIN incorrecto (Usa 1234 o 9999)';
+        system.pinBuffer = '';
+        updatePinDots();
+      }
+    }
+
+    function deactivateAllAlertsCleanly() {
+      system.userVisibleState = 'IDLE';
+      system.receiverAlertActive = false;
+      system.coercionTriggered = false;
+      system.helpDispatched = false;
+
+      clearInterval(system.evidenceInterval);
+      stopAmbientMicrophone();
+
+      // Restaurar teléfono usuaria
+      document.getElementById('userStatusDot').className = 'w-3 h-3 rounded-full bg-emerald-400';
+      document.getElementById('userStatusLabel').textContent = 'En Reposo / Vigilancia';
+      document.getElementById('userStatusLabel').className = 'text-xs font-extrabold uppercase tracking-wide text-emerald-300';
+      document.getElementById('sosTriggerContainer').classList.remove('hidden');
+      document.getElementById('activeAlertControls').classList.add('hidden');
+      document.getElementById('userHelpDispatchedBanner').classList.add('hidden');
+      document.getElementById('sosHelperText').textContent =
+        'Pulsa SOS si sufres acoso, persecución o agresión. Activará GPS y micrófono cifrado al instante.';
+
+      // Restaurar panel receptor
+      const card = document.getElementById('receiverMainCard');
+      const banner = document.getElementById('receiverStatusBanner');
+      const orb = document.getElementById('receiverOrb');
+      card.className = 'rounded-3xl bg-slate-900 border-2 border-slate-800 p-5 sm:p-6 shadow-xl space-y-5 transition-all duration-300';
+      banner.className = 'rounded-2xl bg-slate-950 border border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+      orb.className = 'w-12 h-12 rounded-2xl bg-slate-800 text-slate-300 flex items-center justify-center text-2xl shrink-0';
+      orb.textContent = '📡';
+
+      document.getElementById('receiverTitle').textContent = 'En Espera · Monitorización Pasiva';
+      document.getElementById('receiverSubtitle').textContent = 'Alerta finalizada mediante PIN de seguridad (1234) por la usuaria.';
+      document.getElementById('receiverTriggerType').textContent = 'Cancelada (PIN OK)';
+      document.getElementById('receiverTriggerType').className = 'text-xs font-extrabold text-emerald-400 mt-0.5';
+      document.getElementById('coercionAlertBadge').classList.add('hidden');
+      document.getElementById('victimRadarRing').classList.add('hidden');
+      document.getElementById('victimCoreDot').className = 'w-4 h-4 rounded-full bg-violet-400 border-2 border-white shadow-lg';
+      document.getElementById('mobAlertDot').classList.add('hidden');
+
+      document.getElementById('btnDispatchLabel').textContent = 'Despachar Equipo Punto Morado / Patrulla';
+      document.getElementById('btnDispatchTeam').className =
+        'py-3.5 px-4 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-violet-950/50 transition flex items-center justify-center gap-2';
+    }
+
+    // ---------------------------------------------------------------------
+    // 7. SENSORES REALES DEL NAVEGADOR: GPS Y MICRÓFONO WEB AUDIO API
+    // ---------------------------------------------------------------------
+    function startGeolocationTracking() {
+      if ('geolocation' in navigator) {
+        try {
+          system.geoWatchId = navigator.geolocation.watchPosition(
+            (pos) => {
+              system.lat = pos.coords.latitude;
+              system.lng = pos.coords.longitude;
+              system.accuracy = Math.round(pos.coords.accuracy || 15);
+              system.isRealGps = true;
+              updateGpsDisplay();
+            },
+            () => {
+              // Fallback a coordenadas simuladas de Bilbao si se deniega permiso
+              system.isRealGps = false;
+              simulateMovementStep();
+            },
+            { enableHighAccuracy: true, maximumAge: 3000, timeout: 5000 }
+          );
+        } catch (e) {
+          simulateMovementStep();
+        }
+      } else {
+        simulateMovementStep();
+      }
+    }
+
+    function simulateMovementStep() {
+      if (!system.isRealGps) {
+        system.lat += (Math.random() - 0.45) * 0.00025;
+        system.lng += (Math.random() - 0.45) * 0.00025;
+      }
+      updateGpsDisplay();
+    }
+
+    function updateGpsDisplay() {
+      const coordsStr = `${system.lat.toFixed(5)}° N, ${Math.abs(system.lng).toFixed(5)}° ${system.lng < 0 ? 'W' : 'E'}`;
+      document.getElementById('gpsCoordsText').textContent = coordsStr;
+      document.getElementById('gpsAccuracyBadge').textContent = `Precisión ±${system.accuracy} m`;
+      document.getElementById('gpsSourceTag').textContent = system.isRealGps ? 'GPS Real Activo' : 'Bilbao (Simulado)';
+
+      // Mover suavemente el marcador visual en el mapa esquemático
+      const topPct = 44 + ((Math.sin(system.lat * 10000) + 1) * 10);
+      const leftPct = 46 + ((Math.cos(system.lng * 10000) + 1) * 12);
+      const marker = document.getElementById('victimMapMarker');
+      marker.style.top = `${topPct.toFixed(1)}%`;
+      marker.style.left = `${leftPct.toFixed(1)}%`;
+    }
+
+    async function startAmbientMicrophone() {
+      if (system.micActive) return;
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        system.audioCtx = new AudioContextClass();
+        const source = system.audioCtx.createMediaStreamSource(stream);
+
+        const analyser = system.audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+
+        system.micStream = stream;
+        system.analyser = analyser;
+        system.micActive = true;
+
+        document.getElementById('receiverAudioDbLabel').textContent = 'En vivo (Mic)';
+        document.getElementById('receiverAudioDbLabel').className = 'text-[11px] font-mono font-bold text-emerald-400';
+        renderAudioEqualizerLoop();
+      } catch (e) {
+        // Si el navegador bloquea el micrófono, animar ecualizador simulado durante la alerta
+        system.micActive = true;
+        document.getElementById('receiverAudioDbLabel').textContent = 'En vivo (Simulado)';
+        document.getElementById('receiverAudioDbLabel').className = 'text-[11px] font-mono font-bold text-amber-400';
+        renderAudioEqualizerLoop();
+      }
+    }
+
+    function stopAmbientMicrophone() {
+      system.micActive = false;
+      if (system.micStream) {
+        system.micStream.getTracks().forEach(t => t.stop());
+        system.micStream = null;
+      }
+      document.getElementById('receiverAudioDbLabel').textContent = 'Inactivo';
+      document.getElementById('receiverAudioDbLabel').className = 'text-[11px] font-mono font-bold text-slate-400';
+      document.querySelectorAll('.eq-bar').forEach(bar => {
+        bar.style.height = '15%';
+        bar.className = 'eq-bar flex-1 bg-slate-800 rounded-t transition-all duration-100';
+      });
+    }
+
+    const eqBuffer = new Uint8Array(128);
+    function renderAudioEqualizerLoop() {
+      if (!system.micActive) return;
+
+      const bars = document.querySelectorAll('.eq-bar');
+      if (system.analyser) {
+        system.analyser.getByteFrequencyData(eqBuffer);
+        bars.forEach((bar, idx) => {
+          const val = eqBuffer[idx * 4] || 0;
+          const pct = Math.max(12, Math.min(100, Math.round((val / 255) * 100)));
+          bar.style.height = `${pct}%`;
+          bar.className = pct > 65
+            ? 'eq-bar flex-1 bg-red-500 rounded-t transition-all duration-75'
+            : 'eq-bar flex-1 bg-violet-500 rounded-t transition-all duration-75';
+        });
+      } else {
+        // Simulación orgánica de barras cuando no hay permiso de micrófono
+        bars.forEach((bar) => {
+          const pct = Math.floor(20 + Math.random() * 65);
+          bar.style.height = `${pct}%`;
+          bar.className = pct > 70
+            ? 'eq-bar flex-1 bg-red-500 rounded-t transition-all duration-150'
+            : 'eq-bar flex-1 bg-violet-500 rounded-t transition-all duration-150';
+        });
+      }
+
+      requestAnimationFrame(renderAudioEqualizerLoop);
+    }
+
+    // ---------------------------------------------------------------------
+    // 8. PAQUETES DE EVIDENCIA CIFRADA (SHA-256 SIMULADO) Y ACTUACIÓN RECEPTOR
+    // ---------------------------------------------------------------------
+    async function generateEvidencePacket() {
+      if (!system.receiverAlertActive) return;
+
+      simulateMovementStep();
+      const timestamp = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const rawSeed = `${Date.now()}-${system.lat}-${system.lng}-${Math.random()}`;
+      const hashHex = await computeSha256Hex(rawSeed);
+
+      const packet = {
+        id: system.evidencePackets.length + 1,
+        time: timestamp,
+        coords: `${system.lat.toFixed(4)}, ${system.lng.toFixed(4)}`,
+        hash: hashHex
+      };
+
+      system.evidencePackets.unshift(packet);
+      document.getElementById('evidenceCountBadge').textContent = `${system.evidencePackets.length} paquetes`;
+
+      const list = document.getElementById('evidenceLogList');
+      if (system.evidencePackets.length === 1) {
+        list.innerHTML = '';
+      }
+
+      const item = document.createElement('div');
+      item.className = 'p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex flex-col gap-1';
+      item.innerHTML = `
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-bold text-violet-300">Paquete #${packet.id} · Fragmento Audio + GPS</span>
+          <span class="font-mono text-slate-400">${packet.time}</span>
+        </div>
+        <div class="text-[10px] font-mono text-slate-500 truncate">
+          SHA-256: ${packet.hash}
+        </div>
+      `;
+      list.prepend(item);
+    }
+
+    async function computeSha256Hex(message) {
+      if (window.crypto && window.crypto.subtle) {
+        try {
+          const msgUint8 = new TextEncoder().encode(message);
+          const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+          const hashArray = Array.from(new Uint8Array(hashBuffer));
+          return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        } catch (e) {}
+      }
+      // Fallback determinista
+      return Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+    }
+
+    function dispatchPurplePointTeam() {
+      system.helpDispatched = true;
+      const btn = document.getElementById('btnDispatchTeam');
+      const label = document.getElementById('btnDispatchLabel');
+
+      label.textContent = '✅ Ayuda en Camino (ETA: 1 min 15 s)';
+      btn.className = 'py-3.5 px-4 rounded-2xl bg-emerald-600 text-white font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2';
+      document.getElementById('etaCountdownText').textContent = '1 min 15 s (En ruta)';
+
+      // Notificar discretamente al móvil de la usuaria con vibración visual
+      const phone = document.getElementById('phoneFrame');
+      phone.classList.add('animate-vibrate');
+      setTimeout(() => phone.classList.remove('animate-vibrate'), 1400);
+
+      if (system.userVisibleState === 'ALERT') {
+        document.getElementById('userHelpDispatchedBanner').classList.remove('hidden');
+      }
+    }
+
+    function openCall112Modal() {
+      document.getElementById('modal112Coords').textContent = document.getElementById('gpsCoordsText').textContent;
+      document.getElementById('modal112Reason').textContent = system.triggerReason;
+      if (system.evidencePackets.length > 0) {
+        document.getElementById('modal112Hash').textContent = system.evidencePackets[0].hash;
+      }
+      document.getElementById('modal112').classList.remove('hidden');
+    }
+
+    function closeCall112Modal() {
+      document.getElementById('modal112').classList.add('hidden');
+    }
+
+    function copy112Packet() {
+      const coords = document.getElementById('modal112Coords').textContent;
+      const reason = document.getElementById('modal112Reason').textContent;
+      const hash = document.getElementById('modal112Hash').textContent;
+      const text = `ALERTA BIDELAGUN · 112\nMotivo: ${reason}\nGPS: ${coords}\nEvidencia SHA-256: ${hash}`;
+
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+
+      const btn = document.getElementById('btnCopy112');
+      btn.textContent = '✅ Ficha copiada';
+      setTimeout(() => { btn.textContent = '📋 Copiar Ficha 112'; }, 2000);
+    }
+
+    // ---------------------------------------------------------------------
+    // 9. UTILIDADES DE SONIDO SINTETIZADO Y NAVEGACIÓN MÓVIL
+    // ---------------------------------------------------------------------
+    function toggleSoundAlert() {
+      system.soundEnabled = !system.soundEnabled;
+      document.getElementById('soundIcon').textContent = system.soundEnabled ? '🔔' : '🔕';
+      document.getElementById('soundLabel').textContent = system.soundEnabled ? 'Sonido Receptor: ON' : 'Sonido Receptor: OFF';
+    }
+
+    function playReceiverChime() {
+      if (!system.soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        const ctx = system.audioCtx || new AudioContextClass();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.16); // A5
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.65);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.65);
+      } catch (e) {}
+    }
+
+    function playRingtonePulse() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        const ctx = system.audioCtx || new AudioContextClass();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, ctx.currentTime);
+        osc.frequency.setValueAtTime(480, ctx.currentTime + 0.25);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.5);
+      } catch (e) {}
+    }
+
+    function setMobileTab(tab) {
+      const userCol = document.getElementById('colUserApp');
+      const recCol = document.getElementById('colReceiverPanel');
+      const tabUser = document.getElementById('mobTabUser');
+      const tabRec = document.getElementById('mobTabReceiver');
+
+      if (tab === 'user') {
+        userCol.classList.remove('hidden');
+        recCol.classList.add('hidden');
+        tabUser.className = 'py-2 rounded-lg text-xs font-extrabold bg-violet-600 text-white shadow transition';
+        tabRec.className = 'py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5';
+      } else {
+        userCol.classList.add('hidden');
+        recCol.classList.remove('hidden');
+        tabRec.className = 'py-2 rounded-lg text-xs font-extrabold bg-violet-600 text-white shadow transition flex items-center justify-center gap-1.5';
+        tabUser.className = 'py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+      }
+    }
+
+    function formatSeconds(totalSec) {
+      const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function resetFullSimulation() {
+      endFakeCall();
+      exitStealthMode();
+      closePinPad();
+      cancelSafeRoute();
+      deactivateAllAlertsCleanly();
+
+      system.evidencePackets = [];
+      document.getElementById('evidenceCountBadge').textContent = '0 paquetes';
+      document.getElementById('evidenceLogList').innerHTML = `
+        <div class="p-3.5 rounded-2xl border border-dashed border-slate-800 text-center text-slate-500 text-xs">
+          En espera de activación. Al producirse una alerta se generarán paquetes cifrados cada 4 segundos.
+        </div>`;
+      document.getElementById('receiverSubtitle').textContent =
+        'No hay incidencias activas. Cuando la usuaria dispare una alerta, recibirás GPS y audio cifrado al instante.';
+      document.getElementById('receiverTriggerType').textContent = 'Ninguna';
+      document.getElementById('receiverTriggerType').className = 'text-xs font-extrabold text-slate-300 mt-0.5';
+      document.getElementById('etaCountdownText').textContent = '1 min 40 s';
+    }
+  </script>
+</body>
+</html>

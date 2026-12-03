@@ -1,0 +1,9 @@
+{
+  "name": "CIVISKALMA SUITE v3.0 — SONOKALMA + CIVISWORK",
+  "short_name": "CivisKalma",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "description": "Plataforma Multi-Vertical de Bienestar Acústico Escolar (SONOKALMA) y Prevención de Mobbing y Violencia Verbal Laboral (CIVISWORK)"
+}

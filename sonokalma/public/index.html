@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d9488" />
+  <title>SONOKALMA® — Ecosistema 3 en 1 (Web + Software Pizarra + App Móvil) para Aulas y Jantokis</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Barra superior conmutadora de los 3 formatos conectados (Web + Software + App Móvil) -->
+  <header class="ecosystem-bar no-print">
+    <div style="display:flex; align-items:center; gap:9px;">
+      <img src="icon.svg" alt="SONOKALMA" width="26" height="26" style="border-radius:7px;" />
+      <span style="font-weight:900; font-size:13px; letter-spacing:0.02em;">SONOKALMA® 3 EN 1:</span>
+    </div>
+
+    <div class="eco-pills">
+      <button type="button" class="eco-pill active" data-mode="software">💻 1. Software Pizarra / Pantalla Jantoki</button>
+      <button type="button" class="eco-pill" data-mode="mobile">📱 2. App Móvil Monitora (Mando QR)</button>
+      <button type="button" class="eco-pill" data-mode="landing">🌐 3. Página Web Comercial (Venta)</button>
+      <button type="button" class="eco-pill" data-mode="admin">📊 4. Panel Dirección, PDF y 🛡️ Blindaje</button>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span id="privacyBadgeTop" style="font-size:11px; background:#064e3b; color:#a7f3d0; padding:4px 9px; border-radius:999px; font-weight:700;">
+        🔒 0% Grabación Voz (RGPD Menores)
+      </span>
+      <button type="button" class="btn btn-primary" id="btnInstallPwa" style="padding:5px 11px; font-size:12px;">
+        📲 Instalar App
+      </button>
+    </div>
+  </header>
+
+  <!-- Contenedor dinámico principal -->
+  <main id="mainViewport">
+    <div class="container">
+      <div class="card">Iniciando ecosistema acústico SONOKALMA...</div>
+    </div>
+  </main>
+
+  <!-- Capa emergente para Micro-Pausa de 60 segundos ("Transición y Vuelta a la Calma") -->
+  <div id="microPauseModal" class="pause-overlay" style="display:none;"></div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="protection.js"></script>
+  <script src="acoustic_engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

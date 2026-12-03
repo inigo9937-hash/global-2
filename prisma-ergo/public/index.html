@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>PRISMA-ERGO — Plataforma SaaS + PWA + QR de Ergonomía Participativa y Biomecánica</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Barra conmutadora de las 3 caras del producto comercial -->
+  <div class="mode-bar no-print" id="globalModeBar">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <img src="icon.svg" alt="Logo" width="24" height="24" style="border-radius:6px;" />
+      <span style="font-size:12.5px; font-weight:800; letter-spacing:0.02em; color:#f8fafc;">ECOSISTEMA 3 EN 1 PRISMA-ERGO:</span>
+    </div>
+    <div class="mode-pills">
+      <button type="button" class="mode-pill" data-appmode="landing">🌐 1. Página Web Comercial (Venta B2B)</button>
+      <button type="button" class="mode-pill active" data-appmode="software">💻 2. Software Técnico Profesional (PWA)</button>
+      <button type="button" class="mode-pill" data-appmode="mobile_qr">📱 3. App Móvil QR Trabajador (Sin Login)</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button type="button" class="mode-pill" id="btnOpenSecurityQuick" style="border-color:#22c55e; color:#86efac;">
+        🛡️ Escudo Anti-Copia Activo
+      </button>
+      <button type="button" class="btn btn-primary" id="btnInstallPwa" style="padding:5px 11px; font-size:12px;">
+        📲 Instalar como App
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenedor para Cara 1 (Landing Web Comercial) y Cara 3 (App Móvil QR Trabajador) -->
+  <div id="externalExperienceViewport" style="display:none;"></div>
+
+  <!-- Contenedor para Cara 2 (Software Técnico Profesional) -->
+  <div class="app-shell" id="proAppShell">
+    <aside class="sidebar">
+      <div class="brand-box">
+        <span class="brand-badge">SaaS + PWA · 100 % Propio</span>
+        <div class="brand-title">PRISMA-ERGO</div>
+        <div class="brand-sub">Ergonomía Participativa + Motor Normativo Híbrido</div>
+      </div>
+
+      <div class="nav-section-label">Ciclo Técnico y Participativo</div>
+      <button class="nav-btn active" data-view="dashboard">
+        <span class="nav-step">1</span> Panel y Semáforo Global
+      </button>
+      <button class="nav-btn" data-view="cohorts">
+        <span class="nav-step">2</span> Colectivos (GES) y Tareas
+      </button>
+      <button class="nav-btn" data-view="participatory">
+        <span class="nav-step">3</span> Encuesta EPESO-9 e ICPE
+      </button>
+      <button class="nav-btn" data-view="technical">
+        <span class="nav-step">4</span> Métodos Posturales y Normativos
+      </button>
+      <button class="nav-btn" data-view="causes">
+        <span class="nav-step">5</span> Causa Raíz (Matriz 6M)
+      </button>
+      <button class="nav-btn" data-view="actions">
+        <span class="nav-step">6</span> Plan STOP y Re-evaluación
+      </button>
+      <button class="nav-btn" data-view="reports">
+        <span class="nav-step">7</span> Informes Oficiales y PI
+      </button>
+
+      <div class="nav-section-label">Monetización y Protección</div>
+      <button class="nav-btn" data-view="business">
+        <span class="nav-step">💼</span> Carteles QR, CRM y Negocio
+      </button>
+      <button class="nav-btn" data-view="security">
+        <span class="nav-step">🛡️</span> Blindaje y Anti-Copia
+      </button>
+
+      <div class="sidebar-downloads">
+        <div class="nav-section-label" style="padding:0 2px 4px;">Documentación Editable</div>
+        <a class="dl-link" href="docs/Kit_Blindaje_Legal_y_AntiCopia_PRISMA-ERGO.docx" download>
+          🛡️ Blindaje Legal y PI (.docx)
+        </a>
+        <a class="dl-link" href="docs/Plan_Negocio_y_Monetizacion_PRISMA-ERGO.docx" download>
+          💰 Plan de Negocio (.docx)
+        </a>
+        <a class="dl-link" href="docs/Manual_Metodo_PRISMA-ERGO_v1.docx" download>
+          📄 Manual Técnico (.docx)
+        </a>
+        <a class="dl-link" href="docs/Kit_Operativo_PRISMA-ERGO.xlsx" download>
+          📊 Kit Operativo (.xlsx)
+        </a>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="cohort-selector-wrap">
+            <label for="globalCohortSelect">Colectivo Activo (GES):</label>
+            <select id="globalCohortSelect" style="width:auto; min-width:255px; font-weight:700;"></select>
+          </div>
+          <span id="activeCohortBadge"></span>
+        </div>
+
+        <div class="topbar-right">
+          <div class="role-pill">
+            <span>🔒 Rol RGPD:</span>
+            <select id="roleSelect" style="border:none; background:transparent; font-weight:700; color:#0369a1; padding:2px 4px; width:auto;">
+              <option value="tecnico">Coordinador Técnico PRL</option>
+              <option value="comision">Comisión Operativa (COE)</option>
+              <option value="trabajador">Modo Anónimo Trabajador</option>
+            </select>
+          </div>
+          <button class="btn btn-outline" id="btnResetDemo" title="Restaurar datos de ejemplo iniciales">
+            ↺ Restaurar Demo
+          </button>
+        </div>
+      </header>
+
+      <main class="content-wrap" id="appViewport">
+        <div class="card">Cargando ecosistema PRISMA-ERGO...</div>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="protection.js"></script>
+  <script src="algorithms.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

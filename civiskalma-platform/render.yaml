@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: civiskalma-multi-vertical
+    runtime: python
+    buildCommand: npm install && npm run build
+    startCommand: python3 server.py
+    envVars:
+      - key: PORT
+        value: 8090
